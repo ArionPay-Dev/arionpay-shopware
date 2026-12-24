@@ -41,7 +41,7 @@ class ArionPayService
         return new Client(
             trim((string) $this->config->get(self::CONFIG . 'apiKey', $salesChannelId)),
             trim((string) $this->config->get(self::CONFIG . 'apiSecret', $salesChannelId)),
-            ['baseUrl' => $base !== '' ? $base : Client::DEFAULT_BASE_URL, 'appInfo' => 'shopware/6.7 arionpay-shopware/1.0.0']
+            ['baseUrl' => $base !== '' ? $base : Client::DEFAULT_BASE_URL, 'appInfo' => 'shopware/6.7 arionpay-shopware/1.0.1']
         );
     }
 
@@ -102,13 +102,14 @@ class ArionPayService
                 }
                 $read = ['status' => 'missing', 'raw' => []];
             }
-            if ($read['status'] === 'paid') {
-                $this->recordPaid($tx->getId(), $read, 'signed read', $context);
+            if ($read['status'] === 'paid' && $this->recordPaid($tx->getId(), $read, 'signed read', $context) !== 'test_in_live') {
                 return null;
             }
             $expires = isset($read['raw']['expiresAt']) ? strtotime((string) $read['raw']['expiresAt']) : 0;
             $open = \in_array($read['status'], self::OPEN, true) || ($read['status'] === 'new' && ($expires === 0 || $expires > time() + 300));
-            if ($open && ($data['amount'] ?? '') === $amount && ($data['currency'] ?? '') === $currency && !empty($data['url'])) {
+            // Used again only in the mode it was made in: after the switch to live mode a test invoice is never shown again.
+            $sameMode = (bool) ($read['test'] ?? $test) === $test;
+            if ($open && $sameMode && ($data['amount'] ?? '') === $amount && ($data['currency'] ?? '') === $currency && !empty($data['url'])) {
                 $custom = $tx->getCustomFields() ?? [];
                 $custom['arionpay']['returnUrl'] = $returnUrl; // every pay() gets a new single-use Shopware token
                 $this->transactions->update([['id' => $tx->getId(), 'customFields' => $custom]], $context);
@@ -181,7 +182,7 @@ class ArionPayService
 
     /**
      * Mark the transaction paid for a paid ArionPay invoice. Safe to call many times (under a database lock).
-     * Returns paid | duplicate | mismatch | unknown | locked.
+     * Returns paid | duplicate | mismatch | unknown | locked | test_in_live.
      */
     public function recordPaid(string $transactionId, array $invoice, string $source, Context $context): string
     {
@@ -206,6 +207,12 @@ class ArionPayService
             $state = $tx->getStateMachineState()?->getTechnicalName();
             if ($state === 'paid') {
                 return 'duplicate';
+            }
+            if (!empty($invoice['test']) && !$this->isTest($tx->getOrder()?->getSalesChannelId())) {
+                // Anyone can pay a test invoice with pretend money on its checkout page: in live mode it never pays an
+                // order, even one placed while the sales channel was still in test mode (webhook and return alike).
+                $this->logger->warning('ArionPay invoice {i} is a TEST invoice (paid with pretend money, no real payment) and this sales channel is now in live mode, so transaction {t} was NOT marked paid.', ['i' => $invoice['id'] ?? '', 't' => $transactionId]);
+                return 'test_in_live';
             }
             if (\in_array($state, ['cancelled', 'failed'], true)) {
                 // Money arrived after the customer left the payment page (or a late payment): open it again first.

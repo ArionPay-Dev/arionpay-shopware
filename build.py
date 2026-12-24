@@ -1,5 +1,5 @@
 """Build the Shopware 6.7 plugin zip: copies the ArionPay PHP SDK into ArionPayPayment/lib, then zips it.
-   python3 build.py  ->  dist/ArionPayPayment-1.0.0.zip  (Shopware admin: Extensions > My extensions > Upload extension)"""
+   python3 build.py  ->  dist/ArionPayPayment-1.0.1.zip  (Shopware admin: Extensions > My extensions > Upload extension)"""
 import os, shutil, zipfile, pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 SDK = HERE.parent / "arionpay-php"
@@ -13,7 +13,7 @@ for f in ("autoload.php", "LICENSE"):
 for f in sorted((SDK / "src").glob("*.php")):
     shutil.copy(f, lib / "src" / f.name)
 (HERE / "dist").mkdir(exist_ok=True)
-out = HERE / "dist" / "ArionPayPayment-1.0.0.zip"
+out = HERE / "dist" / "ArionPayPayment-1.0.1.zip"
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     for root, dirs, files in os.walk(PLUGIN):
         dirs.sort()

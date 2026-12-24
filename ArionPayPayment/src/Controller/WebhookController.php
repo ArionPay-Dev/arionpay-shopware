@@ -59,7 +59,9 @@ class WebhookController extends AbstractController
             $this->service->logger()->warning('ArionPay webhook refused: {m}', ['m' => $e->getMessage()]);
             return new JsonResponse(['error' => 'invalid signature'], 401);
         }
-        if (Webhook::isTestEvent($event)) {
+        // "Send test webhook" events (ids evt_test_... and inv_test_...) never touch an order. Not the top-level "test" flag:
+        // since ArionPay 2.0.78 real events of test invoices carry it too, and in test mode those still pay the order.
+        if (str_starts_with((string) $event['id'], 'evt_test_') || str_starts_with((string) ($event['data']['invoice']['id'] ?? ''), 'inv_test_')) {
             $this->service->logger()->info('ArionPay test webhook received ({t}). Nothing changed.', ['t' => $event['type']]);
             return new JsonResponse(['received' => true, 'test' => true]);
         }

@@ -6,7 +6,7 @@ For Shopware 6.7, PHP 8.2+. Tested on Shopware 6.7.16 with PHP 8.3. The tests co
 
 ## Install
 
-1. Shopware admin: *Extensions > My extensions > Upload extension*, choose `ArionPayPayment-1.0.0.zip`, then **Install** and **Activate**. The payment method **Crypto (Bitcoin, USDT and more)** is created and switched on for your storefronts.
+1. Shopware admin: *Extensions > My extensions > Upload extension*, choose `ArionPayPayment-1.0.1.zip`, then **Install** and **Activate**. The payment method **Crypto (Bitcoin, USDT and more)** is created and switched on for your storefronts.
 2. Open the extension's configuration and fill in:
 
 | Setting | Where in the ArionPay dashboard | Starts with |
@@ -42,3 +42,7 @@ From the command line instead: copy the `ArionPayPayment` folder to `custom/plug
 - Refunds are made from your own wallet; then set the payment to Refunded by hand.
 - The plugin sends ArionPay the order number, amount and currency. It does not send the customer's name or email.
 - Logs: `var/log/` (channel `app`, messages starting with "ArionPay"). Keys are never logged.
+
+## Changes
+
+- **1.0.1** (security): a TEST invoice, which anyone can pay with pretend money, no longer marks an order paid once the plugin is in live mode, even an order placed while it was still in test mode (by webhook or when the customer comes back from the payment page). Also: in test mode, payments of test invoices are confirmed by the webhook again. Since ArionPay 2.0.78 their webhooks carry `"test": true`, and the plugin took them for "Send test webhook" events and ignored them.

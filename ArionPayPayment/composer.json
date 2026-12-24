@@ -2,7 +2,7 @@
     "name": "arionpay/shopware-payment",
     "description": "ArionPay crypto payments for Shopware 6.7: Bitcoin, USDT, Litecoin, Ethereum, TRON and more, paid straight to your own wallet.",
     "type": "shopware-platform-plugin",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "license": "MIT",
     "authors": [{ "name": "ArionPay", "homepage": "https://arionpay.com" }],
     "require": {
